@@ -121,7 +121,7 @@ async function testIntro(main, doc, kind) {
   const pc = planParts(plan), total = planCount(plan);
   const g = doc && GEN[doc.id];
   const lastTest = submitted().slice(-1)[0];
-  const pendingPrev = lastTest ? S.mistakes.filter(m => m.testId === lastTest.id && m.status === "new" && !m.detail).length : 0;
+  const pendingPrev = lastTest ? S.mistakes.filter(m => m.testId === lastTest.id && m.status === "new" && !m.detail && !(m.q && m.q.x)).length : 0;
   const prog = doc ? doc.plan.map(b => `<div class="row small"><span class="pill ${b.part <= 4 ? "L" : "R"}">Part ${b.part}</span><span>${b.n ? b.n + " ข้อ" : b.sets.length + " ชุด (" + b.sets.reduce((a, x) => a + x.n, 0) + " ข้อ)"}</span><span>${doc.have[b.key] ? `<span class="res-ok">พร้อม</span>` : g ? `<span class="spin"></span> กำลังสร้าง` : `<span class="muted">ยังไม่ได้สร้าง</span>`}</span></div>`).join("") : "";
   const ready = doc ? doc.plan.filter(b => doc.have[b.key]).length : 0;
   const isMock = kind.startsWith("mock");
@@ -141,10 +141,10 @@ async function testIntro(main, doc, kind) {
   const canAI = AI.available();
   if (!doc) {
     if (canAI) btns.innerHTML = `<button class="btn pri" id="bGen">สร้างข้อสอบ ${total} ข้อ</button>`;
-    else msg.innerHTML = `<div class="note-box warn small"><b>สร้างข้อสอบใหม่ไม่ได้ในตอนนี้</b> ${AI.off ? AI.errText({ code: AI.off }) : (window.__TOEIC_STANDALONE__ ? "เว็บแอปนี้ทำงานแยกจาก Claude จึงสร้างข้อสอบใหม่ด้วย AI ไม่ได้ สร้างชุดใหม่ใน Claude แล้ว Export มา Import (Merge) ที่ Backup &amp; Restore จากนั้นทำซ้ำได้ที่ Score History" : "หน้านี้ยังเชื่อมกับ Claude ไม่ได้ (เช่น เปิดนอกแอป Claude หรือยังไม่ได้เข้าสู่ระบบ)")} ใช้ชุดสำรองจากคลังในตัวได้ ซึ่งเป็นข้อจากบทเรียนเดิม (Listening Day 1, Reading Day 1, Grammar ชุด 2–4) จึงมีไม่ครบ 60 ข้อ</div>`;
-    if (!isMock) btns.insertAdjacentHTML("beforeend", `<button class="btn" id="bBank">ใช้ชุดสำรองจากคลังในตัว (${(S.data.bank || { units: [] }).units.reduce((a, u) => a + u.qs.length, 0)} ข้อ)</button>`);
+    else msg.innerHTML = `<div class="note-box warn small"><b>สร้างข้อสอบใหม่ไม่ได้ในตอนนี้</b> ${AI.off ? AI.errText({ code: AI.off }) : (window.__TOEIC_STANDALONE__ ? "เว็บแอปนี้ทำงานแยกจาก Claude จึงสร้างข้อสอบใหม่ด้วย AI ไม่ได้ สร้างชุดใหม่ใน Claude แล้ว Export มา Import (Merge) ที่ Backup &amp; Restore จากนั้นทำซ้ำได้ที่ Score History" : "หน้านี้ยังเชื่อมกับ Claude ไม่ได้ (เช่น เปิดนอกแอป Claude หรือยังไม่ได้เข้าสู่ระบบ)")} ใช้ชุดจากคลังข้อสอบในตัวได้ ระบบจัดให้วันละ 60 ข้อ (Listening 30 + Reading 30) โดยเลือกข้อที่ยังไม่เคยทำก่อน และมีเฉลยละเอียดทุกข้อ</div>`;
+    if (!isMock) { const bk = bankStats(); btns.insertAdjacentHTML("beforeend", `${bankLvSelect()}<button class="btn ${canAI ? "" : "pri"}" id="bBank">ทำชุด ${total} ข้อจากคลังในตัว</button><span class="small muted">คลังมี ${bk.total} ข้อ · ยังไม่เคยทำ ${bk.fresh} ข้อ</span>`); }
     $("#bGen") && ($("#bGen").onclick = async () => { const nd = await Tests.create(kind, { mode: isMock ? "mock" : "practice" }); startGen(nd, main, kind); });
-    $("#bBank") && ($("#bBank").onclick = async () => { const nd = await Tests.create(kind === "daily" ? "daily" : kind, { src: "bank", title: "Daily Test · ชุดสำรองจากคลังในตัว" }); await Tests.fromBank(nd); route(); });
+    $("#bBank") && ($("#bBank").onclick = async () => { const nd = await Tests.create(kind === "daily" ? "daily" : kind, { src: "bank", title: "Daily Test · ชุดจากคลังในตัว" }); await Tests.fromBank(nd, null, { diff: bankLv() }); route(); });
     return;
   }
   if (doc.status === "generating") {
@@ -153,7 +153,7 @@ async function testIntro(main, doc, kind) {
       if (doc.lastErr) msg.innerHTML = `<div class="note-box bad small">${esc(doc.lastErr)}</div>`;
       $("#bResume") && ($("#bResume").onclick = () => startGen(doc, main, kind));
       $("#bUse") && ($("#bUse").onclick = async () => { doc.plan = doc.plan.filter(b => doc.have[b.key]); doc.status = "ready"; await save.update("profile/tests/" + doc.id, { plan: doc.plan, status: "ready" }); route(); });
-      $("#bBank2") && ($("#bBank2").onclick = async () => { doc.title = "Daily Test · ชุดสำรองจากคลังในตัว"; await Tests.fromBank(doc); route(); });
+      $("#bBank2") && ($("#bBank2").onclick = async () => { doc.title = "Daily Test · ชุดจากคลังในตัว"; await Tests.fromBank(doc, null, { diff: bankLv() }); route(); });
     } else btns.innerHTML = `<button class="btn" id="bStopGen">หยุดสร้าง</button>`, $("#bStopGen").onclick = () => g.ctl.abort();
     return;
   }
@@ -191,9 +191,10 @@ PAGES.test = async main => {
   if (doc.status === "submitted") {
     const r = doc.result;
     main.innerHTML = `${head("Daily TOEIC Test – 60 Questions", "ชุดของวันนี้ส่งแล้ว")}
-      <section class="panel"><h2>ผลวันนี้: ${r.c} / ${r.n} ข้อ (${r.pct}%)</h2><div class="row"><a class="btn pri" href="#result-${doc.id}">ดูผลและเฉลยละเอียด</a><a class="btn" href="#mistakes">ทบทวน Mistake Bank</a>${AI.available() ? `<button class="btn" id="bMore">ทำชุดฝึกเพิ่มอีก 60 ข้อ</button>` : ""}</div>
+      <section class="panel"><h2>ผลวันนี้: ${r.c} / ${r.n} ข้อ (${r.pct}%)</h2><div class="row"><a class="btn pri" href="#result-${doc.id}">ดูผลและเฉลยละเอียด</a><a class="btn" href="#mistakes">ทบทวน Mistake Bank</a>${AI.available() ? `<button class="btn" id="bMore">ทำชุดฝึกเพิ่มอีก 60 ข้อ</button>` : ""}${bankStats().fresh ? `${bankLvSelect()}<button class="btn" id="bMoreBank">ทำชุดฝึกเพิ่มจากคลังในตัว (ยังไม่เคยทำ ${bankStats().fresh} ข้อ)</button>` : ""}</div>
       <p class="small muted">ข้อสอบรายวันมี 1 ชุดต่อวัน ชุดฝึกเพิ่มถูกเก็บใน Score History แยกเป็น “ฝึกเพิ่ม”</p></section>`;
     $("#bMore") && ($("#bMore").onclick = async () => { const nd = await Tests.create("practice", { plan: dailyPlan(today()).map(b => ({ ...b })), title: "ชุดฝึกเพิ่ม 60 ข้อ" }); go("practice-" + nd.id); });
+    $("#bMoreBank") && ($("#bMoreBank").onclick = async () => { const nd = await Tests.create("practice", { plan: dailyPlan(today()).map(b => ({ ...b })), title: "ชุดฝึกเพิ่มจากคลังในตัว", src: "bank" }); await Tests.fromBank(nd, null, { diff: bankLv() }); go("practice-" + nd.id); });
     return;
   }
   return chooseMode(main, doc);
@@ -235,9 +236,9 @@ PAGES.result = async (main, id) => {
   const gramWrong = topWrong.filter(([t]) => topicLink(t, 5).href.startsWith("#grammar") || /grammar|tense|form|agreement|preposition|pronoun|conjunction/i.test(t));
   const mm = id2 => S.mistakes.find(m => m.id === doc.id + "_" + id2);
   const wrongCount = qlist.filter(x => { const q = units[x.ui].qs[x.qi]; return doc.answers[q.id] !== q.a; }).length;
-  const needDetail = () => qlist.filter(x => { const q = units[x.ui].qs[x.qi]; const m = mm(q.id); return m && !m.detail; });
+  const needDetail = () => qlist.filter(x => { const q = units[x.ui].qs[x.qi]; const m = mm(q.id); return m && !m.detail && !q.x; });
   let filter = wrongCount ? "wrong" : "all";
-  main.innerHTML = `${head("ผลสอบ · " + esc(doc.title), `${thDate(doc.date, true)} · โหมด ${doc.mode} · ${doc.src === "bank" ? "ชุดสำรอง" : "สร้างโดย Claude"}`, `<a class="btn" href="#history">Score History</a>`)}
+  main.innerHTML = `${head("ผลสอบ · " + esc(doc.title), `${thDate(doc.date, true)} · โหมด ${doc.mode} · ${doc.src === "bank" ? "คลังในตัว" : "สร้างโดย Claude"}`, `<a class="btn" href="#history">Score History</a>`)}
   <section class="panel"><h2>คะแนนฝึก ${r.c} / ${r.n} ข้อ (${r.pct}%)</h2><p class="lead">นี่คือคะแนนฝึก ไม่ใช่คะแนน TOEIC 10–990 ${doc.mode === "practice" ? "(โหมด Practice ไม่นำไปประมาณคะแนน TOEIC)" : ""}</p>
     <div class="stats">${statTile("Listening", `${r.L.c}/${r.L.n}`, pct(r.L.c, r.L.n) + "%")}${statTile("Reading", `${r.R.c}/${r.R.n}`, pct(r.R.c, r.R.n) + "%")}${statTile("ถูก", r.c)}${statTile("ผิด", r.w)}${statTile("ไม่ได้ตอบ", r.b)}${statTile("เวลาที่ใช้", fmtClock(r.elapsed), `L ${fmtClock(r.secMs.L || 0)} · R ${fmtClock(r.secMs.R || 0)}`)}</div>
     ${r.voided ? `<p class="small muted">ไม่นับ ${r.voided} ข้อที่โจทย์มีปัญหา</p>` : ""}
@@ -251,12 +252,12 @@ PAGES.result = async (main, id) => {
   ${S.profile.plan && S.profile.plan.from === doc.id ? `<section class="panel"><h2>แผนพรุ่งนี้ที่ปรับแล้ว</h2>${S.profile.plan.notes.map(n => `<div class="small">• ${esc(n.t)} ${n.link ? `<a href="${n.link}">ไปเรียน</a>` : ""}</div>`).join("")}</section>` : ""}
   <section class="panel"><div class="row between"><h2>เฉลยทีละข้อ</h2><div class="chips" id="rfil">${[["wrong", "ผิดและไม่ได้ตอบ"], ["all", "ทั้งหมด"], ["right", "ข้อที่ถูก"]].map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${k === filter}">${l}</button>`).join("")}</div></div>
     <div id="bulk"></div><div id="qrows" style="display:grid;gap:8px"></div></section>`;
-  const drawBulk = () => { const nd = needDetail(); $("#bulk").innerHTML = nd.length && AI.available() ? `<div class="row"><button class="btn pri" id="bAll">สร้างเฉลยละเอียด 12 ขั้นให้ข้อที่ผิดทั้งหมด (${nd.length} ข้อ)</button><span class="small muted">ใช้โควตา Claude ของคุณ ข้อละประมาณ 20–60 วินาที</span></div>` : nd.length ? `<div class="note-box warn small">เฉลยละเอียด 12 ขั้นสร้างโดย Claude ตอนนี้หน้านี้เชื่อมกับ Claude ไม่ได้ จึงแสดงเฉลยพื้นฐาน (แปล ตัวเลือกถูก/ผิดพร้อมเหตุผล คำศัพท์) ไปก่อน</div>` : ""; };
+  const drawBulk = () => { const nd = needDetail(); $("#bulk").innerHTML = nd.length && AI.available() ? `<div class="row"><button class="btn pri" id="bAll">สร้างเฉลยละเอียด 12 ขั้นให้ข้อที่ผิดทั้งหมด (${nd.length} ข้อ)</button><span class="small muted">ใช้โควตา Claude ของคุณ ข้อละประมาณ 20–60 วินาที</span></div>` : nd.length && nd.some(x => !units[x.ui].qs[x.qi].x) ? `<div class="note-box warn small">เฉลยละเอียด 12 ขั้นสร้างโดย Claude ตอนนี้หน้านี้เชื่อมกับ Claude ไม่ได้ จึงแสดงเฉลยพื้นฐาน (แปล ตัวเลือกถูก/ผิดพร้อมเหตุผล คำศัพท์) ไปก่อน</div>` : ""; };
   const rowHTML = x => {
     const u = units[x.ui], q = u.qs[x.qi], my = doc.answers[q.id], ok = my === q.a, m = mm(q.id);
     const status = (doc.voided || {})[q.id] ? '<span class="pill">ไม่นับ</span>' : ok ? '<span class="pill ok">ถูก</span>' : my == null ? '<span class="pill warn">ไม่ได้ตอบ</span>' : '<span class="pill bad">ผิด</span>';
     const sumq = u.part === 1 ? "Photo: " + (u.scene_en || u.scene) : u.part === 2 ? u.say : q.q;
-    return `<details class="fold k-${u.part <= 4 ? "L" : "R"}" data-q="${q.id}"><summary><span class="qn" style="width:2.1rem;height:2.1rem;border-radius:50%;border:1.5px solid var(--k);color:var(--k);display:grid;place-items:center;font-family:var(--font-en);font-weight:600;font-size:.875rem">${x.n}</span><span class="sumq">Part ${u.part} · ${esc(sumq)}</span>${status}</summary><div class="in"></div></details>`;
+    return `<details class="fold k-${u.part <= 4 ? "L" : "R"}" data-q="${q.id}"><summary><span class="qn" style="width:2.1rem;height:2.1rem;border-radius:50%;border:1.5px solid var(--k);color:var(--k);display:grid;place-items:center;font-family:var(--font-en);font-weight:600;font-size:.875rem">${x.n}</span><span class="sumq">Part ${u.part} · ${diffBadge(q)}${esc(sumq)}</span>${status}</summary><div class="in"></div></details>`;
   };
   const fill = (det) => {
     const id2 = det.dataset.q, x = qlist.find(y => units[y.ui].qs[y.qi].id === id2), u = units[x.ui], q = u.qs[x.qi], my = doc.answers[q.id], m = mm(q.id);
@@ -269,7 +270,7 @@ PAGES.result = async (main, id) => {
       ${basicExplain(u, q, my)}
       <div class="small">หัวข้อ: ${esc(q.topic)} · <a href="${tl.href}">${esc(tl.label)}</a>${isL ? ` · <a href="#ipa-20">IPA: เสียงที่มักฟังสับสน</a>` : ""}</div>
       ${m ? `<div class="row small"><label>สาเหตุที่ตอบผิด <select data-cause="${m.id}">${Object.entries(ERR).map(([k, v]) => `<option value="${k}" ${m.cause === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><a href="#mistakes">อยู่ใน Mistake Bank แล้ว</a></div>` : ""}
-      <div data-det="${q.id}">${m && m.detail ? detailBlock(u, q, my, m.detail) : AI.available() ? `<button class="btn sm" data-mkdet="${q.id}">สร้างเฉลยละเอียด 12 ขั้น</button>` : ""}</div>`;
+      <div data-det="${q.id}">${m && m.detail ? detailBlock(u, q, my, m.detail) : q.x ? detailBlock(u, q, my, bankDetail(q)) : AI.available() ? `<button class="btn sm" data-mkdet="${q.id}">สร้างเฉลยละเอียด 12 ขั้น</button>` : ""}</div>`;
   };
   const drawRows = () => {
     const rows = qlist.filter(x => { const q = units[x.ui].qs[x.qi], my = doc.answers[q.id]; return filter === "all" || (filter === "wrong" ? my !== q.a : my === q.a); });
@@ -353,12 +354,13 @@ PAGES.reading = async (main, n) => {
 function practiceBox(sec) {
   const parts = sec === "L" ? [1, 2, 3, 4] : [5, 6, 7];
   return `<section class="panel"><h2>ฝึกเฉพาะ Part</h2><p class="lead">สร้างชุดฝึกสั้นตามระดับของคุณ (ไม่นับเป็นข้อสอบรายวัน แต่ข้อที่ผิดเข้า Mistake Bank)</p>
-    <div class="row">${parts.map(p => `<button class="btn" data-prac="${p}" ${AI.available() ? "" : "disabled"}>Part ${p} · ${PARTS[p].name}</button>`).join("")}</div>
-    ${AI.available() ? "" : `<p class="small muted">ต้องเชื่อมกับ Claude ได้จึงจะสร้างชุดฝึกใหม่ได้</p>`}</section>`;
+    <div class="row">${parts.map(p => `<button class="btn" data-prac="${p}">Part ${p} · ${PARTS[p].name}</button>`).join("")}</div>
+    ${AI.available() ? "" : `<div class="row">${bankLvSelect()}<span class="small muted">ใช้ข้อจากคลังข้อสอบในตัว โดยเลือกข้อที่ยังไม่เคยทำก่อน</span></div>`}</section>`;
 }
 function bindPractice(main) {
   main.onclick = async e => { const b = e.target.closest("[data-prac]"); if (!b) return; const p = +b.dataset.prac;
     const plan = [1, 2, 5].includes(p) ? batchesFor(p, 10) : batchesFor(p, 0, Array(p === 6 ? 2 : 3).fill(p === 6 ? [4, 1] : p === 7 ? [3, 1] : [3, 1]));
+    if (!AI.available()) { const nd = await Tests.create("practice", { plan, title: `ฝึก Part ${p} ${PARTS[p].name} (คลังในตัว)`, src: "bank" }); await Tests.fromBank(nd, null, { diff: bankLv() }); return go("practice-" + nd.id); }
     const nd = await Tests.create("practice", { plan, title: `ฝึก Part ${p} ${PARTS[p].name}` }); go("practice-" + nd.id); };
 }
 PAGES.listening = async (main, arg) => {
@@ -512,7 +514,7 @@ PAGES.mistakes = async main => {
       <div class="small">คำตอบของคุณ: <b>${m.my == null ? "ไม่ได้ตอบ" : LET[m.my] + " · " + esc(q.o[m.my])}</b> · คำตอบที่ถูก: <b class="res-ok">${LET[q.a]} · ${esc(q.o[q.a])}</b></div>
       ${basicExplain(u, q, m.my)}
       <div class="row small"><label>สาเหตุที่ตอบผิด <select data-cause="${m.id}">${Object.entries(ERR).map(([k, v]) => `<option value="${k}" ${m.cause === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><span>หัวข้อที่ต้องทบทวน: <a href="${tl.href}">${esc(q.topic)}</a></span></div>
-      <div data-mdet="${m.id}">${m.detail ? detailBlock(u, q, m.my, m.detail) : AI.available() ? `<button class="btn sm" data-mkd="${m.id}">สร้างเฉลยละเอียด 12 ขั้น</button>` : ""}</div>
+      <div data-mdet="${m.id}">${m.detail ? detailBlock(u, q, m.my, m.detail) : q.x ? detailBlock(u, q, m.my, bankDetail(q)) : AI.available() ? `<button class="btn sm" data-mkd="${m.id}">สร้างเฉลยละเอียด 12 ขั้น</button>` : ""}</div>
       <div data-simbox="${m.id}"></div>
       <div class="row"><button class="btn sm" data-retry="${m.id}">Practice ข้อนี้อีกครั้ง</button>${AI.available() ? `<button class="btn sm" data-similar="${m.id}">Repeat Similar Questions</button>` : ""}<button class="btn sm ${m.status === "understood" ? "" : "pri"}" data-under="${m.id}">${m.status === "understood" ? "ย้ายกลับไปยังไม่เข้าใจ" : "Mark as Understood"}</button></div>
     </div></details>`; };
