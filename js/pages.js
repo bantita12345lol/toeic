@@ -36,14 +36,14 @@ function topicLink(topic, part) {
 
 /* ---------- small widgets ---------- */
 function lineChart(series, labels, h = 180) {
-  const W = 640, H = h, pl = 34, pr = 10, pt = 10, pb = 26, n = labels.length;
+  const W = Math.max(300, Math.min(640, (typeof innerWidth === "number" ? innerWidth : 640) - 72)), H = W < 500 ? Math.max(h, 200) : h, pl = 46, pr = 12, pt = 12, pb = 30, n = labels.length;
   if (!n) return `<p class="empty">ยังไม่มีผลสอบ ทำข้อสอบชุดแรกแล้วกราฟจะขึ้นที่นี่</p>`;
   const x = i => pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1)), y = v => pt + (100 - v) * (H - pt - pb) / 100;
   const grid = [0, 25, 50, 75, 100].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-width="1"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
-  const step = Math.max(1, Math.ceil(n / 8));
+  const step = Math.max(1, Math.ceil(n / (W < 500 ? 4 : 8)));
   const xl = labels.map((l, i) => i % step === 0 || i === n - 1 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(l)}</text>` : "").join("");
   const lines = series.map(s => { const pts = s.v.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean); if (!pts.length) return ""; const last = pts[pts.length - 1];
-    return `<polyline fill="none" stroke="${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p.join(",")).join(" ")}"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${s.c}"/>`).join("")}<circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="${s.c}"/>`; }).join("");
+    return `<polyline fill="none" stroke="${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p.join(",")).join(" ")}"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${s.c}"/>`).join("")}<circle cx="${last[0]}" cy="${last[1]}" r="5.5" fill="${s.c}"/>`; }).join("");
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟเปอร์เซ็นต์ถูก">${grid}${xl}${lines}</svg></div><div class="legend-row">${series.map(s => `<span><i style="--k:${s.c}"></i>${s.name}</span>`).join("")}</div>`;
 }
 const statTile = (lab, val, sub = "") => `<div class="stat"><span class="lab">${lab}</span><span class="num-big">${val}</span>${sub ? `<span class="small muted">${sub}</span>` : ""}</div>`;
@@ -256,7 +256,7 @@ PAGES.result = async (main, id) => {
     const u = units[x.ui], q = u.qs[x.qi], my = doc.answers[q.id], ok = my === q.a, m = mm(q.id);
     const status = (doc.voided || {})[q.id] ? '<span class="pill">ไม่นับ</span>' : ok ? '<span class="pill ok">ถูก</span>' : my == null ? '<span class="pill warn">ไม่ได้ตอบ</span>' : '<span class="pill bad">ผิด</span>';
     const sumq = u.part === 1 ? "Photo: " + (u.scene_en || u.scene) : u.part === 2 ? u.say : q.q;
-    return `<details class="fold k-${u.part <= 4 ? "L" : "R"}" data-q="${q.id}"><summary><span class="qn" style="width:2.1rem;height:2.1rem;border-radius:50%;border:1.5px solid var(--k);color:var(--k);display:grid;place-items:center;font-family:var(--font-en);font-weight:600;font-size:.85rem">${x.n}</span><span class="sumq">Part ${u.part} · ${esc(sumq)}</span>${status}</summary><div class="in"></div></details>`;
+    return `<details class="fold k-${u.part <= 4 ? "L" : "R"}" data-q="${q.id}"><summary><span class="qn" style="width:2.1rem;height:2.1rem;border-radius:50%;border:1.5px solid var(--k);color:var(--k);display:grid;place-items:center;font-family:var(--font-en);font-weight:600;font-size:.875rem">${x.n}</span><span class="sumq">Part ${u.part} · ${esc(sumq)}</span>${status}</summary><div class="in"></div></details>`;
   };
   const fill = (det) => {
     const id2 = det.dataset.q, x = qlist.find(y => units[y.ui].qs[y.qi].id === id2), u = units[x.ui], q = u.qs[x.qi], my = doc.answers[q.id], m = mm(q.id);

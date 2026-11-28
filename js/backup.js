@@ -1,6 +1,6 @@
 /* backup: export / import (merge, replace), validation, integrity check, recovery, clear data, Backup & Restore Center */
 "use strict";
-const APP = { name: "TOEIC All-in-One", version: "1.3.2", schema: 1 };
+const APP = { name: "TOEIC All-in-One", version: "1.4.0", schema: 1 };
 const Backup = (() => {
   const isArr = Array.isArray, isObj = o => o && typeof o === "object" && !isArr(o);
   const fileName = () => `TOEIC_AllInOne_Backup_${today()}.json`;
@@ -35,7 +35,7 @@ const Backup = (() => {
     statusEl && (statusEl.innerHTML = `<div class="note-box small"><b>${how === "saved" ? "บันทึกไฟล์แล้ว" : "เริ่มดาวน์โหลดแล้ว"}:</b> ${name} (${Math.round(text.length / 1024)} KB · ข้อสอบ ${b.metadata.counts.tests} ชุด · ข้อผิด ${b.metadata.counts.mistakes} ข้อ) ${how === "link" ? "ตรวจในโฟลเดอร์ดาวน์โหลดว่าไฟล์มาครบ" : ""}</div>`);
     return true;
   }
-  const copyBox = text => `<textarea class="copybox" readonly rows="6" style="width:100%;font-family:monospace;font-size:.75rem;border:1px solid var(--rule);border-radius:10px;padding:8px;background:var(--ground);color:var(--ink)">${esc(text.length > 2e6 ? text.slice(0, 2e6) + "\n… (ยาวเกินแสดง ใช้การดาวน์โหลดแทน)" : text)}</textarea><button class="btn sm" data-copyall>คัดลอกทั้งหมด</button>`;
+  const copyBox = text => `<textarea class="copybox" readonly rows="6" style="width:100%;font-family:monospace;font-size:.875rem;border:1px solid var(--rule);border-radius:10px;padding:8px;background:var(--ground);color:var(--ink)">${esc(text.length > 2e6 ? text.slice(0, 2e6) + "\n… (ยาวเกินแสดง ใช้การดาวน์โหลดแทน)" : text)}</textarea><button class="btn sm" data-copyall>คัดลอกทั้งหมด</button>`;
   document.addEventListener("click", e => { const b = e.target.closest("[data-copyall]"); if (!b) return; const t = b.previousElementSibling; navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => toast("คัดลอกแล้ว"), () => { t.focus(); t.select(); toast("กด Ctrl/⌘+C เพื่อคัดลอก"); }) || (t.focus(), t.select()); });
 
   /* validation */

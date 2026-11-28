@@ -99,7 +99,7 @@ const Theme = {
   apply() {
     const v = this.get(); if (v === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", v);
     const dark = v === "dark" || (v === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-    const m = document.querySelector('meta[name="theme-color"]:not([media])'); if (m) m.content = dark ? "#10141A" : "#2F48A8";
+    const m = document.querySelector('meta[name="theme-color"]:not([media])'); if (m) m.content = dark ? "#10141A" : "#F4EFE6";
   },
 };
 Theme.apply();
