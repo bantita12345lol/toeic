@@ -3,6 +3,6 @@
    Row Level Security on the "kv" table keeps every account's data private.
    NEVER put the service_role key or a database password here. */
 window.TOEIC_SYNC = {
-  url: "",      // e.g. "https://abcdefghijkl.supabase.co"
-  anonKey: "",  // Project Settings → API Keys → Publishable key (or the legacy anon public key)
+  url: "https://ytlvukgwpwsgcfcpmetc.supabase.co",
+  anonKey: "sb_publishable_j6yri9q4_oSulEsZ2khykw_Fv1BWO0u",  // Project Settings → API Keys → Publishable key (or the legacy anon public key)
 };
