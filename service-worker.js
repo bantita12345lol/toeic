@@ -2,7 +2,7 @@
    Caches only the app's own files (code, styles, icons, built-in lesson data) and Google Fonts.
    It never caches or reads your study data: that lives in IndexedDB and is untouched by updates. */
 "use strict";
-const VERSION = "1.3.1-abebff45ae";
+const VERSION = "1.3.2-2ced17ed5d";
 const APP_CACHE = "toeic-aio-app-" + VERSION;
 const FONT_CACHE = "toeic-aio-fonts-v1";
 const ASSETS = [

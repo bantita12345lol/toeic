@@ -94,7 +94,7 @@ PAGES.search = async main => {
 
 /* ---------- theme ---------- */
 const Theme = {
-  get() { try { return localStorage.getItem("toeic1-theme") || "auto"; } catch (e) { return "auto"; } },
+  get() { try { return localStorage.getItem("toeic1-theme") || "light"; } catch (e) { return "light"; } },
   set(v) { try { localStorage.setItem("toeic1-theme", v); } catch (e) {} this.apply(); },
   apply() {
     const v = this.get(); if (v === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", v);
@@ -117,7 +117,7 @@ PAGES.settings = async main => {
   main.innerHTML = `${head("Settings", "การแสดงผล เสียง ที่เก็บข้อมูล และเวอร์ชันแอป")}
   <div class="grid">
   <section class="panel"><h2>การแสดงผล</h2>
-    <div class="chips" id="thm" role="group" aria-label="ธีม">${[["auto", "ตามเครื่อง"], ["light", "สว่าง"], ["dark", "มืด"]].map(([k, l]) => `<button class="chip${k === th ? " on" : ""}" data-th="${k}" aria-pressed="${k === th}">${l}</button>`).join("")}</div>
+    <div class="chips" id="thm" role="group" aria-label="ธีม">${[["light", "สว่าง (ค่าเริ่มต้น)"], ["dark", "มืด"], ["auto", "ตามเครื่อง"]].map(([k, l]) => `<button class="chip${k === th ? " on" : ""}" data-th="${k}" aria-pressed="${k === th}">${l}</button>`).join("")}</div>
   </section>
   <section class="panel"><h2>เสียง</h2>
     <p class="small">${Audio.browserOk() ? `ใช้เสียงสังเคราะห์ของเบราว์เซอร์ (พบเสียงภาษาอังกฤษ ${voices} เสียงในเครื่องนี้)` : "อุปกรณ์นี้เล่นเสียงสังเคราะห์ไม่ได้ ระบบจะแสดง Transcript แทน"} ไม่ใช่เสียงจากข้อสอบจริง</p>
