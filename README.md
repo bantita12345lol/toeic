@@ -1,7 +1,9 @@
-# TOEIC All-in-One (เว็บแอป / PWA) v1.2.0
+# TOEIC All-in-One (เว็บแอป / PWA) v1.3.0
+
+เปิดใช้: https://bantita12345lol.github.io/toeic/
 
 ระบบเรียนและฝึกสอบ TOEIC ส่วนตัว แปลงจาก Claude Artifact ให้เป็นเว็บแอปที่ใช้ได้เองโดยไม่ต้องเปิด Claude
-ติดตั้งลงหน้าจอหลักของ iPhone / Android / คอมพิวเตอร์ได้ ใช้งานหลักแบบออฟไลน์ได้ ข้อมูลเก็บในเครื่องและสำรองเป็นไฟล์ JSON
+ติดตั้งลงหน้าจอหลักของ iPhone / Android / คอมพิวเตอร์ได้ ใช้งานหลักแบบออฟไลน์ได้ ข้อมูลเก็บในเครื่อง ซิงก์ข้ามเครื่องผ่าน Supabase ของคุณเอง (ไม่บังคับ) และสำรองเป็นไฟล์ JSON
 
 ## ใช้อะไรได้บ้าง
 | ทำงานออฟไลน์ในแอป | ต้องใช้ Claude (ทำใน Artifact แล้ว Import มา) |
@@ -23,6 +25,9 @@ toeic-pwa/
 ├── offline.html          หน้าสำรองเมื่อออฟไลน์และยังไม่เคยเปิดแอป
 ├── css/style.css         หน้าตาทั้งหมด (รวมแถบเมนูล่างสำหรับมือถือ)
 ├── js/
+│   ├── config.js         ค่า Supabase (Project URL + Publishable/anon key) ว่างไว้ = ไม่ซิงก์
+│   ├── sync.js           เข้าสู่ระบบ + ซิงก์อัตโนมัติ (คิวออฟไลน์, รวมข้อมูล, การแก้ล่าสุดชนะ)
+│   ├── sync-ui.js        ส่วนบัญชีและซิงก์ในหน้า Settings
 │   ├── core.js           ที่เก็บข้อมูล (IndexedDB → localStorage), สถานะบันทึก, เสียง, เมนู
 │   ├── cards.js          แสดงการ์ดบทเรียน
 │   ├── test.js           ข้อสอบ เวลา คะแนน แผนวันถัดไป
@@ -33,6 +38,7 @@ toeic-pwa/
 │   └── script.js         ลงทะเบียน Service Worker, แจ้งเวอร์ชันใหม่, ปุ่มติดตั้ง, สถานะออนไลน์
 ├── assets/data/*.json    เนื้อหาบทเรียนในตัว (ไม่มีข้อมูลส่วนตัว)
 ├── icons/                ไอคอน 192, 512, maskable, apple-touch, favicon
+├── supabase/setup.sql    คำสั่งสร้างตาราง + Row Level Security (รันครั้งเดียวใน Supabase)
 ├── docs/                 คู่มือ (ไม่ถูกเก็บในแคชแอป)
 ├── .nojekyll             ให้ GitHub Pages ส่งไฟล์ตรง ๆ
 └── .gitignore            กันไม่ให้เผลอ commit ไฟล์สำรองข้อมูลส่วนตัว
@@ -42,21 +48,26 @@ toeic-pwa/
 ## ข้อมูลผู้ใช้
 - เก็บใน **IndexedDB** (`toeic-all-in-one`) ของเบราว์เซอร์ ถ้าใช้ไม่ได้จะใช้ localStorage การตั้งค่าเล็ก ๆ อยู่ใน localStorage (`toeic1-settings`, `toeic1-theme`)
 - บันทึกอัตโนมัติ แสดง Saving… / Saved / Save failed / Last saved โดย Saved ขึ้นหลังเขียนสำเร็จจริงเท่านั้น
-- **ไม่ Sync ข้ามอุปกรณ์อัตโนมัติ** ใช้ Export → Import (Merge) ดู [docs/Data_Migration.md](docs/Data_Migration.md)
+- ถ้าตั้งค่า Supabase และเข้าสู่ระบบ: ซิงก์ข้ามอุปกรณ์อัตโนมัติ ([docs/Supabase_Setup.md](docs/Supabase_Setup.md)) · ถ้าไม่ตั้งค่า: ข้อมูลอยู่เครื่องเดียว ย้ายด้วย Export → Import (Merge) ดู [docs/Data_Migration.md](docs/Data_Migration.md)
 - Service Worker เก็บเฉพาะไฟล์แอปและฟอนต์ ไม่แตะข้อมูลการเรียน
 - ไฟล์สำรองจาก Claude Artifact (v1.1.0) และไฟล์ Standalone ใช้กับแอปนี้ได้ (schema 1 เหมือนกัน)
 
-## Cloud Sync
-ยังไม่มี เพราะต้องมีบัญชีและฐานข้อมูลของคุณเอง (เช่น Supabase หรือ Firebase) พร้อมระบบเข้าสู่ระบบ ถ้าต้องการ สร้างโปรเจกต์ Supabase แล้วแจ้ง จะต่อให้ได้โดยใช้เฉพาะ anon key + Row Level Security (ไม่ใช้ service role key ในหน้าเว็บ) ระหว่างนี้ใช้ Export / Import
+## Cloud Sync (Supabase)
+- เข้าสู่ระบบด้วยอีเมล/รหัสผ่าน ข้อมูลของแต่ละบัญชีอยู่ในตาราง `kv` ที่ล็อกด้วย Row Level Security (`user_id = auth.uid()`)
+- หน้าเว็บใช้เฉพาะ Publishable/anon key ไม่มี service_role หรือ secret key ในโค้ด แอปปฏิเสธถ้าใส่ key ประเภทนั้น
+- Local-first: บันทึกลง IndexedDB ก่อน แล้วส่งผ่านคิว (outbox) เมื่อออนไลน์ · ดึงข้อมูลใหม่ด้วยเลขลำดับ `seq`
+- ชนกัน: เอกสารเดียวกันใช้การแก้ล่าสุด (`client_ts`) ฝั่งเซิร์ฟเวอร์ไม่ยอมให้ของเก่าทับของใหม่ · โปรไฟล์/คำศัพท์/สถานะการ์ด/โจทย์ที่เคยทำ รวมจากทุกเครื่อง
+- แสดงสถานะ: Synced · Last synced, รอซิงก์ N รายการ, ออฟไลน์ · รอส่ง N, ซิงก์ไม่สำเร็จ
 
 ## เอกสาร
+- [docs/Supabase_Setup.md](docs/Supabase_Setup.md) ตั้งค่าซิงก์ทีละขั้น
 - [docs/GitHub_Pages_Deployment.md](docs/GitHub_Pages_Deployment.md) วิธีขึ้นเว็บฟรีด้วย GitHub Pages
 - [docs/iPhone_Installation.md](docs/iPhone_Installation.md) ติดตั้งบน iPhone / iPad / Android
 - [docs/Data_Migration.md](docs/Data_Migration.md) ย้ายข้อมูล อัปเดตเวอร์ชัน และโครงสร้างไฟล์สำรอง
 - [docs/Test_Report.md](docs/Test_Report.md) ผลทดสอบจริง
 
 ## ออกเวอร์ชันใหม่ (สำหรับผู้ดูแล)
-1. แก้ไฟล์ แล้วเปลี่ยน `APP.version` ใน `js/backup.js` และค่า `VERSION` ใน `service-worker.js` (เปลี่ยนไฟล์ใดก็ต้องเปลี่ยน `VERSION` เพื่อให้เครื่องผู้ใช้รู้ว่ามีของใหม่)
+1. แก้ไฟล์ แล้วเปลี่ยน `APP.version` ใน `js/backup.js` และค่า `VERSION` ใน `service-worker.js` (รวมถึงตอนแก้ `js/config.js`) (เปลี่ยนไฟล์ใดก็ต้องเปลี่ยน `VERSION` เพื่อให้เครื่องผู้ใช้รู้ว่ามีของใหม่)
 2. ถ้าแก้ชื่อไฟล์หรือเพิ่มไฟล์ ให้แก้รายการ `ASSETS` ใน `service-worker.js` ด้วย
 3. Push ขึ้น GitHub ผู้ใช้จะเห็นแถบ “มีเวอร์ชันใหม่” และเลือกอัปเดตเองได้ ข้อมูลไม่หาย
 4. ห้ามลบหรือเปลี่ยนชื่อฐานข้อมูล `toeic-all-in-one` และห้ามลดค่า schema; ถ้าต้องเปลี่ยนโครงข้อมูลให้เพิ่มขั้นแปลงใน `migrate()` แบบไม่ลบช่องเดิม

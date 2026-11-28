@@ -526,3 +526,6 @@ details.help ol, details.help ul { margin: 0; padding-left: 1.2em; display: grid
   body { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
 }
 @media print { .tabbar, .updbar, .sheet, .side { display: none !important; } }
+.syncst { font-size: .76rem; font-family: var(--font-en); color: var(--muted); }
+.syncst.ok { color: var(--ok); } .syncst.fail { color: var(--bad); font-weight: 600; } .syncst.ing { color: var(--warn); }
+@media (max-width: 860px) { .side .syncst { grid-column: 1 / -1; } }
