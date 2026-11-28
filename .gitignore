@@ -1,0 +1,6 @@
+# never commit personal study data
+*Backup*.json
+*_Recovery_*.json
+*.csv
+.DS_Store
+node_modules/

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TOEIC All-in-One</title>
+<meta name="description" content="ระบบเรียนและฝึกสอบ TOEIC ส่วนตัว ใช้ได้บนมือถือและออฟไลน์">
+<meta name="theme-color" content="#2F48A8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10141A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TOEIC">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Lexend:wght@400;500;600&family=Charis+SIL:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>try{var t=localStorage.getItem("toeic1-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">TOEIC All-in-One<small>เป้าหมาย 850+ · สอบ 26–28 มี.ค. 2570</small></div>
+    <nav class="menu" id="menu" aria-label="เมนูหลัก"></nav>
+    <span class="netst" id="netst" hidden></span>
+    <div class="savestate" id="savestate" role="status" aria-live="polite">ยังไม่มีการบันทึก</div>
+    <div class="savebox" id="savebox"><span class="dotst" id="savedot"></span><span id="savetxt">กำลังเชื่อมต่อที่เก็บข้อมูล…</span></div>
+  </aside>
+  <main id="main">
+    <div class="panel"><p class="empty"><span class="spin"></span> กำลังเปิดระบบ…</p></div>
+  </main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="modal" class="modal" hidden></div>
+<nav class="tabbar" id="tabbar" aria-label="เมนูหลักบนมือถือ"></nav>
+<div class="sheet" id="sheet" hidden></div>
+<div class="updbar" id="updbar" role="status" hidden></div>
+<noscript><p style="padding:16px">แอปนี้ต้องเปิด JavaScript</p></noscript>
+<script src="js/core.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/test.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/extra.js"></script>
+<script src="js/script.js"></script>
+</body>
+</html>
