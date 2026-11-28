@@ -12,7 +12,7 @@ const KIND = {
   mock100: { title: "Half Mock Exam", n: 100, limit: 60 },
   mock200: { title: "Full Mock Exam", n: 200, limit: 120 },
   practice: { title: "ฝึกเฉพาะ Part", n: 0 },
-  bank: { title: "ชุดสำรองจากคลังในตัว", n: 0 },
+  bank: { title: "ชุดจากคลังในตัว", n: 0 },
 };
 const chunk = (arr, k) => { const out = []; for (let i = 0; i < arr.length; i += k) out.push(arr.slice(i, i + k)); return out; };
 function batchesFor(part, count, sets) {
@@ -88,22 +88,73 @@ const Tests = {
     if (!fail) { doc.status = "ready"; await save.update("profile/tests/" + doc.id, { status: "ready" }); }
     return fail;
   },
-  async fromBank(doc, parts) {
+  /* Built-in bank: builds a test that follows the plan (60 questions for the daily test),
+     taking questions the learner has not done yet first, easiest-for-their-level first.
+     When a Part runs out of new questions, the ones done longest ago are reused. */
+  async fromBank(doc, parts, opts = {}) {
     const bank = S.data.bank || { units: [] };
-    const seenIds = new Set();
-    const pick = bank.units.filter(u => !parts || parts.includes(u.part));
+    const plan = doc.kind === "daily" || doc.kind === "practice" && !parts ? (doc.plan && doc.plan.length ? doc.plan : dailyPlan(doc.date)) : null;
+    const want = plan ? planParts(plan) : null;
+    const seenAt = new Map(); (S.meta.seen.h || []).forEach((h, i) => seenAt.set(h, i));
+    const lv = doc.level || S.profile.level || { L: 1, R: 1 };
+    const pick = +opts.diff || 0;
+    const target = sec => { if (pick) return pick; const l = sec === "L" ? lv.L : lv.R; return l <= 2 ? 1 : l === 3 ? 2 : 3; };
     const groups = {};
-    for (const u of pick) (groups[u.part] = groups[u.part] || []).push(u);
-    doc.plan = Object.keys(groups).sort().map(p => ({ key: "bank" + p, part: +p, n: groups[p].reduce((a, u) => a + u.qs.length, 0) }));
-    for (const b of doc.plan) {
-      const units = clone(groups[b.part]); units.forEach((u, ui) => u.qs.forEach((q, qi) => q.id = `${b.key}-${ui}-${qi}`));
-      await save.set("profile/tests/" + doc.id + "/qs/" + b.key, { units }); doc.have[b.key] = 1;
+    bank.units.forEach((u, i) => {
+      if (parts && !parts.includes(u.part)) return;
+      if (want && !want[u.part]) return;
+      const fp = fpUnit(u), d = unitDiff(u);
+      (groups[u.part] = groups[u.part] || []).push({ u, i, seen: seenAt.has(fp) ? seenAt.get(fp) : -1, gap: Math.abs(d - target(u.part <= 4 ? "L" : "R")), old: u.qs[0].x ? 0 : 1 });
+    });
+    const fresh = Object.values(groups).reduce((a, g) => a + g.filter(c => c.seen < 0).reduce((x, c) => x + c.u.qs.length, 0), 0);
+    doc.plan = []; doc.have = {}; if (pick) doc.diff = pick;
+    for (const p of Object.keys(groups).sort()) {
+      const g = groups[p];
+      g.sort((a, b) => (a.seen < 0) !== (b.seen < 0) ? (a.seen < 0 ? -1 : 1) : a.seen >= 0 ? a.seen - b.seen : a.gap - b.gap || a.old - b.old || a.i - b.i);
+      let picked = g.map(c => c.u);
+      if (want) {
+        picked = fillExact(g.map(c => c.u), want[p]);
+        picked.sort((a, b) => bank.units.indexOf(a) - bank.units.indexOf(b));
+      }
+      const key = "bank" + p, units = clone(picked);
+      units.forEach((u, ui) => u.qs.forEach((q, qi) => q.id = `${key}-${ui}-${qi}`));
+      doc.plan.push({ key, part: +p, n: units.reduce((a, u) => a + u.qs.length, 0) });
+      await save.set("profile/tests/" + doc.id + "/qs/" + key, { units }); doc.have[key] = 1;
     }
-    doc.status = "ready"; doc.src = "bank";
+    doc.status = "ready"; doc.src = "bank"; doc.bankFresh = fresh;
     await save.update("profile/tests/" + doc.id, { plan: doc.plan, have: doc.have, status: "ready", src: "bank", title: doc.title });
-    return seenIds;
+    return fresh;
   },
 };
+/* the built-in bank stores a compact explanation in q.x; this expands it to the same shape as an AI explanation */
+function bankDetail(q) {
+  const x = q.x; if (!x) return null;
+  const T = ((S.data.bank || {}).topics || {})[x.tk] || {};
+  return { translation: x.translation || q.qth || "", vocab: q.vocab || [], grammar: x.grammar || T.grammar || "", steps: x.steps || [], why: q.why || "",
+    whyNot: q.o.map((_, i) => i === q.a ? q.why || "" : (q.not || [])[i] || ""),
+    listen: q.clue ? { clue: q.clue, keyword: (q.vocab || []).map(v => v[0]).join(", ") || "-", paraphrase: q.para || "-" } : null,
+    trick: x.trick || T.trick || "", mistakes: x.mistakes || T.mistakes || "", remember: x.remember || T.remember || "", keyOk: true };
+}
+const DIFF_TH = { 1: "ง่าย", 2: "กลาง", 3: "ยาก" };
+const unitDiff = u => Math.max(...u.qs.map(q => q.diff || 1));
+const diffBadge = q => q && q.diff ? `<span class="pill" style="margin-right:6px;font-size:.75rem">${DIFF_TH[Math.min(3, q.diff)]}</span>` : "";
+/* takes units in priority order and returns a set whose question count is exactly n when possible */
+function fillExact(list, n) {
+  const greedy = []; let left = n;
+  for (const u of list) { if (left <= 0) break; if (u.qs.length <= left) { greedy.push(u); left -= u.qs.length; } }
+  if (left === 0 || !greedy.length) return greedy.length ? greedy : list.slice(0, 1);
+  const cand = list.slice(0, 14); let best = null;
+  const dfs = (i, rem, acc) => { if (best) return; if (rem === 0) { best = acc.slice(); return; } if (i >= cand.length || rem < 0) return;
+    if (cand[i].qs.length <= rem) { acc.push(cand[i]); dfs(i + 1, rem - cand[i].qs.length, acc); acc.pop(); } dfs(i + 1, rem, acc); };
+  dfs(0, n, []);
+  return best || greedy;
+}
+const bankLvSelect = () => `<label class="small">ระดับ <select id="bankLv"><option value="0">ตามระดับของฉัน</option><option value="1">ง่าย</option><option value="2">กลาง</option><option value="3">ยาก</option></select></label>`;
+const bankLv = () => { const e = document.getElementById("bankLv"); return e ? +e.value : 0; };
+function bankStats() {
+  const units = (S.data.bank || { units: [] }).units, seen = new Set(S.meta.seen.h || []);
+  return { total: units.reduce((a, u) => a + u.qs.length, 0), fresh: units.reduce((a, u) => a + (seen.has(fpUnit(u)) ? 0 : u.qs.length), 0) };
+}
 function fpUnit(u) { const q = u.qs[0] || {}; return hash(norm((u.say || "") + (u.scene_en || "") + (u.lines ? u.lines.map(l => l.en).join(" ").slice(0, 160) : "") + (u.doc ? u.doc.body.join(" ").slice(0, 160) : "") + (u.docs ? u.docs[0].body.join(" ").slice(0, 160) : "") + q.q + "|" + (q.o || []).join("|"))); }
 function stemOf(u) { const q = u.qs[0] || {}; return (u.say || u.scene_en || (u.lines && u.lines[0].en) || (u.doc && (u.doc.title || u.doc.body[0])) || (u.docs && (u.docs[0].title || u.docs[0].body[0])) || q.q || "").slice(0, 70); }
 
@@ -253,7 +304,7 @@ async function testScreen(main, doc) {
   const pause = async () => { if (!running) return; tick(); running = false; clearInterval(tickT); Audio.stop(); dirty = true; await flush(); draw(); };
   leaveHook = async () => { await pause(); await flush(); };
 
-  main.innerHTML = `${head(esc(doc.title), `${thDate(doc.date, true)} · ${qlist.length} ข้อ · โหมด ${({ practice: "Practice (ไม่จำกัดเวลา)", timed: "Timed (จับเวลาจริง)", mock: "Mock Exam (จำลองสอบ)" })[doc.mode]}${doc.src === "bank" ? " · ชุดสำรองจากคลังในตัว" : ""}`)}
+  main.innerHTML = `${head(esc(doc.title), `${thDate(doc.date, true)} · ${qlist.length} ข้อ · โหมด ${({ practice: "Practice (ไม่จำกัดเวลา)", timed: "Timed (จับเวลาจริง)", mock: "Mock Exam (จำลองสอบ)" })[doc.mode]}${doc.src === "bank" ? " · ชุดจากคลังในตัว" : ""}`)}
     <div class="testbar" id="tbar"></div><div id="tbody"></div>`;
   function counts() { const ans = qlist.filter(x => doc.answers[x.id] != null).length; return { ans, left: qlist.length - ans, flag: Object.keys(doc.flags).length }; }
   function drawBar() {
@@ -296,7 +347,7 @@ async function testScreen(main, doc) {
       <div class="stim">${stimBlock(u, { reveal: false, audioOk: audioOk() })}</div>
       <div>${its.map(x => { const q = u.qs[x.qi], my = doc.answers[q.id];
         const qtext = u.part === 1 ? "เลือกประโยคที่บรรยายภาพได้ถูกต้องที่สุด" : u.part === 2 ? "เลือกคำตอบที่เหมาะสมที่สุด" : esc(q.q).replace(/_{3,}/, "_______");
-        return `<div class="tq"><div class="qline"><span class="qn">${x.n}</span><div class="qt">${u.part <= 2 ? `<span class="small muted" style="font-family:var(--font-body)">${qtext}</span>` : qtext}</div><button class="flagbtn" data-flag="${q.id}" aria-pressed="${!!doc.flags[q.id]}">ทำเครื่องหมาย</button></div>
+        return `<div class="tq"><div class="qline"><span class="qn">${x.n}</span><div class="qt">${diffBadge(q)}${u.part <= 2 ? `<span class="small muted" style="font-family:var(--font-body)">${qtext}</span>` : qtext}</div><button class="flagbtn" data-flag="${q.id}" aria-pressed="${!!doc.flags[q.id]}">ทำเครื่องหมาย</button></div>
           <div class="topts${lettersOnly ? " letters" : ""}">${q.o.map((o, i) => `<button type="button" class="opt" data-q="${q.id}" data-o="${i}" aria-pressed="${my === i}"><b>${LET[i]}</b>${lettersOnly ? "" : `<span>${esc(o)}</span>`}</button>`).join("")}</div></div>`; }).join("")}</div>
       <div class="tnav"><button class="btn" id="bPrev" ${curUnit === 0 ? "disabled" : ""}>‹ ก่อนหน้า</button><button class="btn pri" id="bNext">${curUnit === units.length - 1 ? "ไปหน้าส่งคำตอบ" : "ถัดไป ›"}</button></div></div>`;
     drawGrid();

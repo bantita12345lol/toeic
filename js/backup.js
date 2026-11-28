@@ -1,6 +1,6 @@
 /* backup: export / import (merge, replace), validation, integrity check, recovery, clear data, Backup & Restore Center */
 "use strict";
-const APP = { name: "TOEIC All-in-One", version: "1.4.0", schema: 1 };
+const APP = { name: "TOEIC All-in-One", version: "1.5.0", schema: 1 };
 const Backup = (() => {
   const isArr = Array.isArray, isObj = o => o && typeof o === "object" && !isArr(o);
   const fileName = () => `TOEIC_AllInOne_Backup_${today()}.json`;
