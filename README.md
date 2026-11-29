@@ -11,7 +11,8 @@
 | Dashboard คะแนน ความแม่นยำ จุดอ่อน streak นับถอยหลังวันสอบ | สร้างข้อสอบรายวัน / Mock ชุดใหม่ด้วย AI |
 | ทำข้อสอบ (Practice / Timed / Mock) จากชุดที่มีอยู่, ชุดสำรองในตัว 49 ข้อ, ทำซ้ำชุดเก่า | คำอธิบาย 12 ขั้นแบบละเอียดที่ยังไม่เคยสร้าง |
 | เฉลย คะแนน Mistake Bank (8 สาเหตุ) Flashcards + Spaced Repetition | บทเรียน AI หัวข้อใหม่ |
-| บทเรียน IPA / Grammar / Reading / Listening ในตัว, Roadmap, Search | เสียง Claude (ในแอปใช้เสียงสังเคราะห์ของเครื่องแทน) |
+| บทเรียน IPA / Grammar / Reading / Listening ในตัว, Roadmap, Search |
+| Oxford 3000 (A1–B2, คำแปลไทย IPA เรียนคำใหม่ทุกวัน แบบทดสอบ ทบทวน Spaced Repetition) และ TOEIC Part 1–7 Guide | | เสียง Claude (ในแอปใช้เสียงสังเคราะห์ของเครื่องแทน) |
 | Backup / Import / Merge / Replace / CSV / ตรวจความสมบูรณ์ | |
 
 **ไม่มี AI ในแอป และไม่เก็บ API Key ใด ๆ** ถ้าในอนาคตจะต่อ AI ต้องทำผ่าน Backend ของตัวเอง (เช่น Cloudflare Worker ที่เก็บ Key ไว้ฝั่งเซิร์ฟเวอร์) ห้ามใส่ Key ลงในไฟล์ฝั่งหน้าเว็บ
@@ -35,6 +36,7 @@ toeic-pwa/
 │   ├── backup.js         Export / Import / Merge / Replace / ตรวจข้อมูล / กู้คืน
 │   ├── ai.js             ส่วน AI ของเวอร์ชัน Claude (ปิดอยู่เองนอก Claude)
 │   ├── extra.js          Search, Settings, Help, เมนูมือถือ, Export เฉพาะหมวด / CSV
+│   ├── oxford.js         Oxford 3000 (เรียนคำใหม่ แบบทดสอบ ทบทวน) และหน้า TOEIC Part 1–7 Guide
 │   └── script.js         ลงทะเบียน Service Worker, แจ้งเวอร์ชันใหม่, ปุ่มติดตั้ง, สถานะออนไลน์
 ├── assets/data/*.json    เนื้อหาบทเรียนในตัว (ไม่มีข้อมูลส่วนตัว)
 ├── icons/                ไอคอน 192, 512, maskable, apple-touch, favicon

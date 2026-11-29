@@ -83,7 +83,7 @@ PAGES.dashboard = async main => {
     <section class="panel"><h2>ความคืบหน้าวันนี้</h2>
       <div class="stats">${statTile("ทำข้อสอบแล้ว", `${td ? (td.status === "submitted" ? tr.c + tr.w : answeredToday) : 0}<span class="small muted"> / 60</span>`, "เป้าหมายวันละ 60 ข้อ")}${statTile("คะแนนวันนี้", tr ? `${tr.c}<span class="small muted"> / ${tr.n}</span>` : "–", tr ? `ถูก ${tr.pct}% · คะแนนฝึก` : "ยังไม่ได้ส่งคำตอบ")}${statTile("เวลาเรียนวันนี้", fmtMin(Study.todayMs()), "นับเมื่อเปิดหน้านี้และใช้งานอยู่")}</div>
       <div class="bar"><i style="width:${Math.min(100, pct(td ? (td.status === "submitted" ? tr.c + tr.w : answeredToday) : 0, 60))}%"></i></div>
-      <div class="row"><a class="btn pri" href="#test">${!td ? "สร้างข้อสอบวันนี้" : td.status === "submitted" ? "ดูผลข้อสอบวันนี้" : td.status === "generating" ? "ดูการสร้างข้อสอบ" : "ทำข้อสอบวันนี้ต่อ"}</a><a class="btn" href="#vocab">ทบทวนการ์ด (${dueCards().length} ใบถึงกำหนด)</a><a class="btn" href="#mistakes">Mistake Bank (${openM.length})</a></div>
+      <div class="row"><a class="btn pri" href="#test">${!td ? "สร้างข้อสอบวันนี้" : td.status === "submitted" ? "ดูผลข้อสอบวันนี้" : td.status === "generating" ? "ดูการสร้างข้อสอบ" : "ทำข้อสอบวันนี้ต่อ"}</a><a class="btn" href="#vocab">ทบทวนการ์ด (${dueCards().length} ใบถึงกำหนด)</a><a class="btn" href="#oxford">Oxford 3000</a><a class="btn" href="#mistakes">Mistake Bank (${openM.length})</a></div>
     </section>
     <section class="panel"><h2>นับถอยหลังวันสอบ</h2>
       <div class="stats">${statTile("วันก่อนสอบ", Math.max(0, dayDiff(d, EXAM_FROM)), "ถึง 26 มี.ค. 2570")}${statTile("Study Streak", st.streak, "วันติดต่อกัน")}${statTile("วันเรียนสะสม", st.total, "วัน")}${statTile("ทำข้อสอบทั้งหมด", S.profile.totalQ || 0, "ข้อ")}</div>
@@ -443,10 +443,11 @@ PAGES.lesson = async (main, arg) => {
 };
 
 /* ---------- Flashcards ---------- */
-PAGES.vocab = async main => {
+PAGES.vocab = async (main, arg) => {
   main.onclick = null;
   let deck = "due", q = "", shuffle = false, flipped = false, idx = 0, session = [];
-  const DECKS = [["due", "ถึงกำหนดทบทวน"], ["all", "ทั้งหมด"], ["day1", "Vocab Day 1"], ["day2", "Vocab Day 2"], ["mistake", "จากข้อที่ผิด"], ["ai", "เพิ่มด้วย AI"], ["ipa", "สัญลักษณ์ IPA"], ["weak", "ยังจำไม่ได้"]];
+  const DECKS = [["due", "ถึงกำหนดทบทวน"], ["all", "ทั้งหมด"], ["day1", "Vocab Day 1"], ["day2", "Vocab Day 2"], ["mistake", "จากข้อที่ผิด"], ["oxford", "Oxford 3000"], ["ai", "เพิ่มด้วย AI"], ["ipa", "สัญลักษณ์ IPA"], ["weak", "ยังจำไม่ได้"]];
+  if (arg && DECKS.some(d => d[0] === arg)) deck = arg;
   const CATS = ["Basic Vocabulary", "TOEIC A1–A2", "TOEIC B1–B2", "Business", "Office", "Meeting", "Email", "Travel", "Customer Service", "Recruitment", "Finance", "Marketing", "Human Resources", "Production", "Logistics", "Purchasing"];
   const filterCards = () => {
     let c = allCards();
@@ -460,7 +461,7 @@ PAGES.vocab = async main => {
   };
   const back = c => c.type === "ipa" ? `<div class="back"><div class="w"><span class="ipa">${esc(c.sym)}</span> · ${esc(c.w)} <button type="button" class="say" data-say="${esc(c.w)}">${SPK}</button></div><div class="ln"><b>เสียงไทยใกล้เคียง</b>${esc(c.th)}</div><div class="ln"><b>กลุ่ม</b>${esc(c.grp)}</div><a class="small" href="#ipa-1">เปิด IPA Cards ชุด 1</a></div>`
     : `<div class="back"><div class="w">${esc(c.w)} <button type="button" class="say" data-say="${esc(c.w.replace(/\s*\(.*\)/, ""))}">${SPK}</button> <span class="small muted">${esc(c.pos)}</span></div>
-      ${c.ipa ? `<div class="ln"><b>IPA</b><span class="ipa">/${esc(c.ipa)}/</span>${c.us ? ` <span class="small muted">US /${esc(c.us)}/</span>` : ""}</div>` : ""}${c.tr ? `<div class="ln"><b>คำอ่าน</b>${esc(c.tr)}</div>` : ""}
+      ${!c.ipa && c.us ? `<div class="ln"><b>IPA (US)</b><span class="ipa">/${esc(c.us)}/</span></div>` : ""}${c.ipa ? `<div class="ln"><b>IPA</b><span class="ipa">/${esc(c.ipa)}/</span>${c.us ? ` <span class="small muted">US /${esc(c.us)}/</span>` : ""}</div>` : ""}${c.tr ? `<div class="ln"><b>คำอ่าน</b>${esc(c.tr)}</div>` : ""}
       <div class="ln"><b>ความหมาย</b>${esc(c.th)}</div>${c.syn ? `<div class="ln"><b>Synonyms</b>${esc(c.syn)}</div>` : ""}${c.ant ? `<div class="ln"><b>Antonyms</b>${esc(c.ant)}</div>` : ""}${c.col ? `<div class="ln"><b>Collocations</b>${esc(c.col)}</div>` : ""}
       ${c.ex ? `<div class="ln"><b>ตัวอย่าง</b><span class="en">${esc(c.ex)}</span></div><div class="ln"><b>แปล</b>${esc(c.exth)}</div>` : ""}<div class="ln"><b>หมวด</b>${esc(c.cat || "")}${c.lv ? " · " + esc(c.lv) : ""}</div></div>`;
   const front = c => c.type === "ipa" ? `<div class="front"><div class="sym">${esc(c.sym)}</div><p class="small muted">เสียงนี้อ่านอย่างไร ยกตัวอย่างคำได้ไหม</p></div>` : `<div class="front"><div class="w">${esc(c.w)}</div><p class="small muted">${esc(c.pos || "")} · นึกความหมาย คำอ่าน และประโยคตัวอย่าง</p></div>`;
@@ -476,7 +477,7 @@ PAGES.vocab = async main => {
     <section class="panel"><h2>เพิ่มคำศัพท์ TOEIC ตามหมวด</h2><p class="lead">คำจาก Vocabulary Day 1–2 อยู่ในระบบแล้ว คำจากข้อที่ผิดถูกเพิ่มอัตโนมัติ เพิ่มคำใหม่ตามหมวดด้วย Claude ได้ (ไม่ซ้ำคำที่มี)</p>
       <div class="row"><select id="aCat">${CATS.map(c2 => `<option>${c2}</option>`).join("")}</select><select id="aLv"><option>Basic</option><option selected>A2-B1</option><option>B1-B2</option><option>B2+</option></select><button class="btn" id="bAdd" ${AI.available() ? "" : "disabled"}>เพิ่ม 10 คำ</button></div>
       ${AI.available() ? "" : `<p class="small muted">ต้องเชื่อมกับ Claude ได้จึงจะเพิ่มคำด้วย AI ได้</p>`}<div id="addmsg"></div></section>
-    <section class="panel"><h2>รายการคำ (${session.length})</h2><div class="tblwrap"><table class="t"><thead><tr><th>คำ</th><th>IPA</th><th>ความหมาย</th><th>หมวด</th><th>สถานะ</th></tr></thead><tbody>${session.slice(0, 200).map(x => { const s2 = S.meta.srs.m[x.id]; return `<tr><td class="en">${esc(x.w || x.sym)}</td><td><span class="ipa">${esc(x.type === "ipa" ? x.sym : x.ipa ? "/" + x.ipa + "/" : "")}</span></td><td>${esc(x.th)}</td><td class="small">${esc(x.cat || x.grp || "")}</td><td class="small">${s2 ? `กล่อง ${s2.b} · ${thDate(s2.due)}` : "ใหม่"}</td></tr>`; }).join("")}</tbody></table></div></section>`;
+    <section class="panel"><h2>รายการคำ (${session.length})</h2><div class="tblwrap"><table class="t"><thead><tr><th>คำ</th><th>IPA</th><th>ความหมาย</th><th>หมวด</th><th>สถานะ</th></tr></thead><tbody>${session.slice(0, 200).map(x => { const s2 = S.meta.srs.m[x.id]; return `<tr><td class="en">${esc(x.w || x.sym)}</td><td><span class="ipa">${esc(x.type === "ipa" ? x.sym : x.ipa ? "/" + x.ipa + "/" : x.us ? "/" + x.us + "/" : "")}</span></td><td>${esc(x.th)}</td><td class="small">${esc(x.cat || x.grp || "")}</td><td class="small">${s2 ? `กล่อง ${s2.b} · ${thDate(s2.due)}` : "ใหม่"}</td></tr>`; }).join("")}</tbody></table></div></section>`;
     $("#decks").onclick = e => { const b = e.target.closest("[data-deck]"); if (b) { deck = b.dataset.deck; idx = 0; flipped = false; draw(); } };
     $("#fq").oninput = e => { q = e.target.value; idx = 0; flipped = false; clearTimeout(draw.t); draw.t = setTimeout(() => { draw(); const f = $("#fq"); f.focus(); f.setSelectionRange(q.length, q.length); }, 300); };
     $("#fsh").onchange = e => { shuffle = e.target.checked; idx = 0; flipped = false; draw(); };

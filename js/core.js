@@ -202,7 +202,7 @@ document.addEventListener("visibilitychange", () => { Study.tick(); if (document
 
 /* ---------- data files ---------- */
 async function loadData() {
-  const names = ["ipa", "grammar", "reading", "listening", "vocab", "bank"];
+  const names = ["ipa", "grammar", "reading", "listening", "vocab", "bank", "oxford"];
   if (window.__TOEIC_DATA__) { for (const n of names) S.data[n] = window.__TOEIC_DATA__[n] || null; return; }
   const res = await Promise.all(names.map(n => fetch("assets/data/" + n + ".json").then(r => r.ok ? r.json() : null).catch(() => null)));
   names.forEach((n, i) => S.data[n] = res[i]);

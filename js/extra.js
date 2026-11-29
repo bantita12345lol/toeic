@@ -64,7 +64,8 @@ function searchIndex() {
   I_TOPICS.forEach(([t]) => add("lesson", t, "หัวข้อ IPA", "#lesson-i-" + slug(t)));
   R_TOPICS.forEach(t => add("lesson", t, "หัวข้อ Reading", "#lesson-r-" + slug(t)));
   L_TOPICS.forEach(t => add("lesson", t, "หัวข้อ Listening", "#lesson-l-" + slug(t)));
-  allCards().filter(c => c.type === "word").forEach(c => add("word", c.w, [c.ipa, c.pos, c.th || c.mean].filter(Boolean).join(" · "), "#vocab"));
+  allCards().filter(c => c.type === "word" && c.deck !== "oxford").forEach(c => add("word", c.w, [c.ipa, c.pos, c.th || c.mean].filter(Boolean).join(" · "), "#vocab"));
+  if (typeof OX !== "undefined") OX.list().forEach(x => add("word", x.w, [x.ipa && "/" + x.ipa + "/", x.pos, x.th, "Oxford " + x.cefr].filter(Boolean).join(" · "), "#oxford-" + encodeURIComponent(x.base)));
   S.mistakes.forEach(m => { const q = m.q || {}; add("mistake", (q.s || q.q || "").slice(0, 120) || "ข้อผิด Part " + m.part, `Part ${m.part} · ${m.date} · ${(ERR[m.cause] || {}).th || m.cause || "ยังไม่ระบุสาเหตุ"}${m.status === "understood" ? " · เข้าใจแล้ว" : ""}`, "#mistakes"); });
   S.tests.forEach(t => add("test", t.title || t.id, `${t.date} · ${t.status === "submitted" && t.result ? `${t.result.c}/${t.result.n} ข้อ` : "ยังทำไม่เสร็จ"}`, t.status === "submitted" ? "#result-" + t.id : "#history"));
   return out;
