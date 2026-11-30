@@ -1,6 +1,6 @@
 /* backup: export / import (merge, replace), validation, integrity check, recovery, clear data, Backup & Restore Center */
 "use strict";
-const APP = { name: "TOEIC All-in-One", version: "1.7.0", schema: 1 };
+const APP = { name: "TOEIC All-in-One", version: "1.8.0", schema: 1 };
 const Backup = (() => {
   const isArr = Array.isArray, isObj = o => o && typeof o === "object" && !isArr(o);
   const fileName = () => `TOEIC_AllInOne_Backup_${today()}.json`;
@@ -93,6 +93,7 @@ const Backup = (() => {
     p.days = p.days || {}; for (const [k, v] of Object.entries(bp.days || {})) { const a = p.days[k] || {}; p.days[k] = { ...a, ...v, ms: Math.max(a.ms || 0, v.ms || 0), q: Math.max(a.q || 0, v.q || 0), tests: [...new Set([...(a.tests || []), ...(v.tests || [])])] }; }
     p.lessonsDone = { ...(bp.lessonsDone || {}), ...Object.fromEntries(Object.entries(p.lessonsDone || {}).filter(([, v]) => v)) };
     if (typeof mergeReflect === "function") p.reflect = mergeReflect(bp.reflect, p.reflect);
+    p.cur = { ...(bp.cur || {}), ...(p.cur || {}) };
     p.totalQ = Math.max(p.totalQ || 0, bp.totalQ || 0); p.created = [p.created, bp.created].filter(Boolean).sort()[0]; p.plan = p.plan || bp.plan; p.settings = { ...(bp.settings || {}), ...(p.settings || {}) };
     await raw(() => Store.set("profile", p));
     /* meta */

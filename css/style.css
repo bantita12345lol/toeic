@@ -616,3 +616,25 @@ details.help ol, details.help ul { margin: 0; padding-left: 1.2em; display: grid
 .lp-log summary { cursor: pointer; padding: 6px 0; }
 @media (max-width: 640px) { .lp-rung:nth-child(n) { margin-left: 0; } }
 .modal .box:has(#lrTxt) { max-width: 560px; max-height: 88vh; overflow: auto; }
+
+/* ---------- Master Curriculum ---------- */
+.cu-ladder { display: grid; gap: 8px; margin-bottom: 12px; }
+.cu-rung { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; background: var(--ground); }
+.cu-rung:nth-child(2) { margin-left: 3%; } .cu-rung:nth-child(3) { margin-left: 6%; } .cu-rung:nth-child(4) { margin-left: 9%; } .cu-rung:nth-child(5) { margin-left: 12%; } .cu-rung:nth-child(6) { margin-left: 15%; }
+.cu-lv { flex: none; display: inline-grid; place-items: center; min-width: 2.4rem; height: 1.75rem; padding: 0 6px; border-radius: 8px; font-family: var(--font-en); font-weight: 600; font-size: .875rem; border: 1.5px solid var(--lc, var(--accent)); color: var(--lc, var(--accent)); background: var(--card); }
+.lv-AB { --lc: var(--muted); } .lv-B { --lc: var(--c-noun); } .lv-E { --lc: var(--c-verb); } .lv-I { --lc: var(--c-adj); } .lv-UI { --lc: var(--c-adv); } .lv-A { --lc: var(--c-intj); }
+.cu-code { flex: none; width: 2.3rem; height: 2.1rem; border-radius: 10px; display: grid; place-items: center; font-family: var(--font-en); font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+.cu-g { border-left: 3px solid var(--rule); padding: 4px 0 4px 12px; margin: 10px 0; }
+.cu-gh { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 4px; }
+.cu-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cu-items label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+.cu-items label:hover { background: var(--ground); }
+.cu-items input { flex: none; width: 20px; height: 20px; margin-top: 3px; accent-color: var(--ok); }
+.cu-items input:checked + span .cu-en { text-decoration: line-through; text-decoration-color: var(--ok); }
+.cu-en { font-weight: 600; }
+.cu-th { color: var(--muted); }
+.cu-add { display: inline-block; font-size: .875rem; padding: 0 6px; border-radius: 6px; border: 1px solid var(--ok); color: var(--ok); }
+.cu-ref { display: inline-block; font-size: .875rem; color: var(--accent); }
+.cu-pre { white-space: pre; overflow-x: auto; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "IBM Plex Sans Thai", monospace; font-size: .875rem; line-height: 1.55; background: var(--ground); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; max-height: 70vh; }
+@media (max-width: 640px) { .cu-rung:nth-child(n) { margin-left: 0; } .cu-g { padding-left: 8px; } }
+.cu-m .sumq { white-space: normal; overflow: visible; text-overflow: clip; }
