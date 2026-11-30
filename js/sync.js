@@ -78,6 +78,7 @@ const Sync = (() => {
       const r = { ...old, ...nw }, days = { ...(old.days || {}) };
       for (const [k, v] of Object.entries(nw.days || {})) { const x = days[k] || {}; days[k] = { ...x, ...v, ms: Math.max(x.ms || 0, v.ms || 0), q: Math.max(x.q || 0, v.q || 0), tests: [...new Set([...(x.tests || []), ...(v.tests || [])])] }; }
       r.days = days; r.lessonsDone = { ...(old.lessonsDone || {}), ...(nw.lessonsDone || {}) };
+      if (typeof mergeReflect === "function") r.reflect = mergeReflect(old.reflect, nw.reflect);
       r.totalQ = Math.max(old.totalQ || 0, nw.totalQ || 0); r.created = [old.created, nw.created].filter(Boolean).sort()[0];
       r.lastBackup = Math.max(old.lastBackup || 0, nw.lastBackup || 0) || undefined;
       return r;
