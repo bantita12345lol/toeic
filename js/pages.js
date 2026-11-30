@@ -652,7 +652,7 @@ PAGES.roadmap = async main => {
   const draw = () => {
     const days = []; for (let d = START; d <= EXAM_TO; d = addDays(d, 1)) if (d.startsWith(m)) days.push(roadmapDay(d));
     const td = today();
-    main.innerHTML = `${head("Study Roadmap", "28 พ.ย. 2569 – 28 มี.ค. 2570 · ข้อสอบวันละ 60 ข้อ + บทเรียน + ทบทวน")}
+    main.innerHTML = `${head("Study Roadmap", "28 พ.ย. 2569 – 28 มี.ค. 2570 · ข้อสอบวันละ 60 ข้อ + บทเรียน + ทบทวน", `<a class="btn" href="#curriculum">Master Curriculum 0–900+</a>`)}
     <section class="panel"><h2>4 ระยะจนถึงวันสอบ</h2><div class="grid">${PHASES.map(p => `<div class="phase ph${p.n}"><h3>Phase ${p.n < 5 ? p.n + ": " : ""}${p.name}</h3><div class="small muted">${thDate(p.from, true)} – ${thDate(p.to, true)}${td >= p.from && td <= p.to ? ' · <b class="res-ok">ตอนนี้</b>' : ""}</div><ul class="small" style="margin:0;padding-left:1.1rem">${goals[p.n].map(g => `<li>${g}</li>`).join("")}</ul></div>`).join("")}</div>
       <p class="small muted">ตารางนี้เป็นแผนตั้งต้น ระบบปรับสัดส่วน Part และระดับความยากของข้อสอบรายวันจากผลจริงทุกครั้งที่ส่งคำตอบ (ดู “แผนที่ปรับจากผลล่าสุด” ใน Dashboard)</p></section>
     <section class="panel"><div class="row between"><h2>ตารางรายวัน</h2><div class="chips">${months.map(([k, l]) => `<button class="chip" data-mo="${k}" aria-pressed="${k === m}">${l}</button>`).join("")}</div></div>
