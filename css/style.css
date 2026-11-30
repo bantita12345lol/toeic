@@ -594,3 +594,25 @@ details.help ol, details.help ul { margin: 0; padding-left: 1.2em; display: grid
   table.oxt td:nth-child(4) { grid-column: 1 / -1; font-size: 1rem; }
   table.oxt td:nth-child(6) { grid-column: 1 / -1; }
 }
+
+/* ---------- Learning Loop (v1.7.0) ---------- */
+.lp-box textarea, .modal textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: max(16px, 1rem); line-height: 1.6; border: 1px solid var(--rule); background: var(--card); color: var(--ink); border-radius: 10px; padding: 8px 10px; resize: vertical; }
+.lp-box textarea:focus-visible, .modal textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lp-f { display: grid; gap: 4px; }
+.lp-lab { font-weight: 600; }
+.lp-conf { display: grid; gap: 6px; }
+.lp-hidden { filter: blur(9px); pointer-events: none; user-select: none; max-height: 240px; overflow: hidden; }
+.lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.lp-steps.compact { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.lp-step, .lp-rung { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; background: var(--ground); }
+.lp-step.on { border-color: var(--ok); }
+.lp-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+.lp-step.on .lp-n { background: var(--ok); color: var(--card); }
+.lp-ladder { display: grid; gap: 8px; }
+.lp-rung:nth-child(2) { margin-left: 4%; } .lp-rung:nth-child(3) { margin-left: 8%; } .lp-rung:nth-child(4) { margin-left: 12%; } .lp-rung:nth-child(5) { margin-left: 16%; }
+.lp-3q li { margin-bottom: 8px; }
+.lp-old { display: grid; gap: 6px; padding: 8px 0; }
+.lp-old div { white-space: pre-wrap; }
+.lp-log summary { cursor: pointer; padding: 6px 0; }
+@media (max-width: 640px) { .lp-rung:nth-child(n) { margin-left: 0; } }
+.modal .box:has(#lrTxt) { max-width: 560px; max-height: 88vh; overflow: auto; }

@@ -2,7 +2,7 @@
    Caches only the app's own files (code, styles, icons, built-in lesson data) and Google Fonts.
    It never caches or reads your study data: that lives in IndexedDB and is untouched by updates. */
 "use strict";
-const VERSION = "1.6.0-d2d36aa552";
+const VERSION = "1.7.0-loop1";
 const APP_CACHE = "toeic-aio-app-" + VERSION;
 const FONT_CACHE = "toeic-aio-fonts-v1";
 const ASSETS = [
@@ -27,6 +27,7 @@ const ASSETS = [
    "js/config.js",
    "js/core.js",
    "js/extra.js",
+   "js/loop.js",
    "js/oxford.js",
    "js/pages.js",
    "js/script.js",
